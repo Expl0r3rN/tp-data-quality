@@ -1,0 +1,12 @@
+name: tp_data_quality
+version: "1.0.0"
+profile: tp_data_quality
+model-paths: ["models"]
+models:
+  tp_data_quality:
+    staging:
+      +materialized: view
+    gold:
+      +materialized: table
+flags:
+  send_anonymous_usage_stats: false

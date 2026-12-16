@@ -1,0 +1,6 @@
+duckdb==1.0.0
+pandas==2.2.3
+great-expectations==1.25.0
+dbt-core==1.12.8
+dbt-duckdb==1.11.1
+soda-core-duckdb==3.5.6

@@ -1,0 +1,54 @@
+name: Data Quality Pipeline
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"        # planification automatique : tous les jours a 06:00 UTC
+  workflow_dispatch:            # lancement manuel depuis l'onglet Actions
+    inputs:
+      simulate_fail:
+        description: "Injecter des anomalies dans Gold (demo FAIL)"
+        type: boolean
+        default: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Installer les dependances
+        run: pip install -r requirements.txt
+
+      - name: Generer les donnees brutes
+        run: python data/generate_data.py
+
+      - name: Bronze -> GE -> dbt -> dbt tests -> Soda -> export
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          if [ "${{ inputs.simulate_fail }}" = "true" ]; then
+            python pipeline/run_pipeline.py --simulate-fail
+          else
+            python pipeline/run_pipeline.py
+          fi
+
+      - name: Sauvegarder les exports Power BI (PASS)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-exports-powerbi
+          path: exports/
+
+      - name: Sauvegarder l'alerte (FAIL)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-quality-alert
+          path: alerts/

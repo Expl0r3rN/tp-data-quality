@@ -1,0 +1,34 @@
+# Soda - Data Quality Monitoring sur la couche Gold
+checks for fct_orders:
+  # Volume
+  - row_count > 0
+  - row_count between 100 and 100000
+  # Fraicheur
+  - freshness(updated_at) < 1d
+  # Completude
+  - missing_count(customer_id) = 0
+  - missing_count(customer_email) = 0
+  - missing_percent(amount) = 0
+  # Unicite
+  - duplicate_count(order_id) = 0
+  # Validite
+  - invalid_count(customer_email) = 0:
+      valid format: email
+  - invalid_count(quantity) = 0:
+      valid min: 1
+  - invalid_count(status) = 0:
+      valid values: ['livree', 'en_cours']
+  - min(amount) > 0
+  # Schema
+  - schema:
+      fail:
+        when required column missing:
+          [order_id, customer_id, customer_email, city, product, quantity, unit_price, amount, status, order_date, updated_at]
+        when wrong column type:
+          order_id: integer
+          quantity: integer
+
+checks for dim_customers:
+  - row_count > 0
+  - duplicate_count(customer_id) = 0
+  - missing_count(customer_id) = 0
